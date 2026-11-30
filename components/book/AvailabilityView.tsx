@@ -535,7 +535,7 @@ export default function AvailabilityView({ location, rooms, closures }: { locati
           the shared border, which is what makes it read as a folder tab
           rather than two more buttons. */}
       <div className="border-b border-gray-200 flex items-end gap-1" role="tablist" aria-label="How to view availability">
-        {([['rooms', 'Rooms', DoorOpen], ['calendar', 'Calendar', CalendarDays]] as const).map(([id, label, Icon]) => {
+        {([['rooms', 'Room view', DoorOpen], ['calendar', 'Calendar view', CalendarDays]] as const).map(([id, label, Icon]) => {
           const active = view === id
           return (
             <button
