@@ -127,7 +127,7 @@ function letterEmailWrapper(content: string) {
           ${content}
         </div>
         <div style="background:#fafafa;border-top:1px solid #eef0ee;padding:20px 40px;font-family:${FONT};">
-          <p style="margin:0;font-size:12.5px;color:#94a3a0;">© ${new Date().getFullYear()} BizHaus &middot; <a href="mailto:bookings@bizhaus.com" style="color:#3f7a37;">bookings@bizhaus.com</a></p>
+          <p style="margin:0;font-size:12.5px;color:#94a3a0;">© ${new Date().getFullYear()} BizHaus &middot; <a href="mailto:support@bizhaus.com" style="color:#3f7a37;">support@bizhaus.com</a></p>
         </div>
       </div>
     </div>
@@ -150,7 +150,7 @@ function bookingEmailWrapper(content: string, badge: string) {
         <!-- Footer -->
         <p style="text-align:center;color:#94a3b8;font-size:12px;margin-top:20px;">
           © ${new Date().getFullYear()} BizHaus ·
-          <a href="mailto:bookings@bizhaus.com" style="color:#94a3b8;">bookings@bizhaus.com</a>
+          <a href="mailto:support@bizhaus.com" style="color:#94a3b8;">support@bizhaus.com</a>
         </p>
       </div>
     </div>

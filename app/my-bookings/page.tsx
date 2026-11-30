@@ -504,7 +504,7 @@ function BookingCard({ b, isPast }: { b: UnifiedBooking; isPast: boolean }) {
               {' '}or{' '}
             </>
           )}
-          <a href="mailto:bookings@bizhaus.com" className="text-booking-600 hover:text-booking-700 font-medium">bookings@bizhaus.com</a>
+          <a href="mailto:support@bizhaus.com" className="text-booking-600 hover:text-booking-700 font-medium">support@bizhaus.com</a>
           {b.reference && <> and quote <span className="font-mono text-gray-700">#{b.reference}</span></>}, and we&rsquo;ll put it toward your new date.
         </div>
       )}

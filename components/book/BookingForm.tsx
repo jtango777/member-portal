@@ -249,7 +249,7 @@ function CheckoutForm({
     if (res.ok) {
       onSuccess(guestEmail)
     } else {
-      setError(data.error ?? 'Booking saved but something went wrong. Contact us at bookings@bizhaus.com.')
+      setError(data.error ?? 'Booking saved but something went wrong. Contact us at support@bizhaus.com.')
       // The reCAPTCHA token is single-use — even though booking failed for an
       // unrelated reason, Google may have already consumed it. Reset so a
       // retry gets a fresh one instead of silently failing on resubmit.

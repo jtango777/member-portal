@@ -452,7 +452,7 @@ function ReservationFields({
           </div>
           <div className="text-xs text-gray-400 mt-2">
             Need to arrive earlier or stay later than 9am–5pm? {selectedLocation.phone} or{' '}
-            <a href="mailto:bookings@bizhaus.com" className="underline hover:text-gray-600">bookings@bizhaus.com</a>.
+            <a href="mailto:support@bizhaus.com" className="underline hover:text-gray-600">support@bizhaus.com</a>.
           </div>
         </div>
       )}

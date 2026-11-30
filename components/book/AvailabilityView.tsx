@@ -32,7 +32,7 @@ type BookLocation = {
   slug: string
 }
 
-const CONTACT_EMAIL = 'bookings@bizhaus.com'
+const CONTACT_EMAIL = 'support@bizhaus.com'
 
 // Room photos come from rooms.photo_urls, chosen by admins on Conference
 // Rooms -> External Rooms (Joe, 2026-10-26); several make a carousel and the

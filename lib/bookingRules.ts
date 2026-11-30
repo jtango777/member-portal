@@ -29,7 +29,7 @@ export const MAX_BOOKING_MONTHS_AHEAD = 6
 // The phone number in these messages is the booking's location's, passed
 // in by the caller (see bookingPhoneFor); without one, the main line.
 const contactLine = (phone: string) =>
-  `For anything outside those hours, call ${phone} or email bookings@bizhaus.com.`
+  `For anything outside those hours, call ${phone} or email support@bizhaus.com.`
 
 const PT = 'America/Los_Angeles'
 
@@ -71,9 +71,9 @@ export function isWeekendDate(date: string): boolean {
 export function dateUnavailableReason(date: string, closures: ClosureMap = {}, phone: string = MAIN_PHONE): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return 'Please choose a date.'
   if (date < pacificToday()) return 'That date has already passed.'
-  if (isWeekendDate(date)) return `Weekend bookings are arranged by phone. Call ${phone} or email bookings@bizhaus.com.`
+  if (isWeekendDate(date)) return `Weekend bookings are arranged by phone. Call ${phone} or email support@bizhaus.com.`
   if (closures[date]) return `We're closed on ${closures[date]}. Please pick another day.`
-  if (date > lastBookableDate()) return `Rooms can be booked up to ${MAX_BOOKING_MONTHS_AHEAD} months ahead. For something further out, email bookings@bizhaus.com.`
+  if (date > lastBookableDate()) return `Rooms can be booked up to ${MAX_BOOKING_MONTHS_AHEAD} months ahead. For something further out, email support@bizhaus.com.`
   return null
 }
 

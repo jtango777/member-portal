@@ -56,7 +56,7 @@ export async function POST(request: Request) {
 
   if (!isRoomBookingCancellable(booking.start_time)) {
     return NextResponse.json({
-      error: `This booking can no longer be cancelled, the ${ROOM_CANCEL_CUTOFF_LABEL} cutoff has passed. Contact us at bookings@bizhaus.com.`,
+      error: `This booking can no longer be cancelled, the ${ROOM_CANCEL_CUTOFF_LABEL} cutoff has passed. Contact us at support@bizhaus.com.`,
     }, { status: 400 })
   }
 
@@ -90,7 +90,7 @@ export async function POST(request: Request) {
 
   if (updateError) {
     console.error('[book/cancel] Could not cancel:', updateError.message)
-    return NextResponse.json({ error: 'Could not cancel this booking. Contact us at bookings@bizhaus.com.' }, { status: 500 })
+    return NextResponse.json({ error: 'Could not cancel this booking. Contact us at support@bizhaus.com.' }, { status: 500 })
   }
 
   // Put the room back on sale. Done after the status write, so a failure

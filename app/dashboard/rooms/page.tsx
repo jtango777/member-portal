@@ -28,7 +28,7 @@ export default async function RoomsPage() {
         <PageVisitTracker path="/dashboard/rooms" />
         <RoomsNotSetUp
           alreadyRequested={!!profile.room_access_requested_at}
-          contactEmail={process.env.STAFF_NOTIFICATION_EMAIL ?? 'bookings@bizhaus.com'}
+          contactEmail={process.env.STAFF_NOTIFICATION_EMAIL ?? 'support@bizhaus.com'}
         />
       </>
     )

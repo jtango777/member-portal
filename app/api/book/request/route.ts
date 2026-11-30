@@ -239,7 +239,7 @@ export async function POST(request: Request) {
     if (stripe_payment_intent_id) {
       await refundAndAlert(stripe, stripe_payment_intent_id, 'Room booking could not be saved after payment', { room_id, date, start, end, error: bookingError?.message })
     }
-    return NextResponse.json({ error: 'Something went wrong saving your booking, so we refunded that charge. Please try again or email bookings@bizhaus.com.' }, { status: 500 })
+    return NextResponse.json({ error: 'Something went wrong saving your booking, so we refunded that charge. Please try again or email support@bizhaus.com.' }, { status: 500 })
   }
 
   // Shared formatting for both emails below — computed once so a second

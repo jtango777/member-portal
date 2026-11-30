@@ -40,8 +40,8 @@ export default async function DayPassLayout({ children }: { children: React.Reac
       <footer className="border-t border-gray-200 bg-[#FAF9F7] mt-16">
         <div className="max-w-5xl mx-auto px-6 py-6 text-sm text-gray-400">
           © {new Date().getFullYear()} BizHaus ·{' '}
-          <a href="mailto:bookings@bizhaus.com" className="hover:text-gray-600 underline">
-            bookings@bizhaus.com
+          <a href="mailto:support@bizhaus.com" className="hover:text-gray-600 underline">
+            support@bizhaus.com
           </a>
         </div>
       </footer>
