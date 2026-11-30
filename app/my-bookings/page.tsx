@@ -128,7 +128,7 @@ export default async function DayPassAccountPage() {
     dayPassGroups.set(key, [...(dayPassGroups.get(key) ?? []), pass])
   }
 
-  // Day passes and /book room bookings are different shapes — same shared
+  // Day passes and /meetingrooms room bookings are different shapes — same shared
   // account, so unify them into one list here rather than showing two
   // disconnected sections.
   const bookings: UnifiedBooking[] = [
@@ -294,7 +294,7 @@ export default async function DayPassAccountPage() {
           (Caroline, 2026-11-20).
 
           Conference rooms are built and running on the live Stripe key,
-          but no real card has ever been through /book and the admin
+          but no real card has ever been through /meetingrooms and the admin
           cancellation for a room booking has never run. This was the one
           public route into it, straight from every day pass customer's
           account page. Hidden until rooms are tested for real (Caroline,
@@ -308,7 +308,7 @@ export default async function DayPassAccountPage() {
           // A screen on a stand. It was the people glyph, which says nothing
           // these two cards do not share, and which already means capacity
           // on the room cards (Caroline, 2026-11-20).
-          { href: '/book', icon: Presentation, title: 'Book a meeting room', line: 'By the hour, at any of our locations.', on: ROOM_BOOKING_LAUNCHED },
+          { href: '/meetingrooms', icon: Presentation, title: 'Book a meeting room', line: 'By the hour, at any of our locations.', on: ROOM_BOOKING_LAUNCHED },
         ] as const).filter(c => c.on).map(card => (
           <a
             key={card.href}

@@ -498,7 +498,7 @@ export default function AvailabilityView({ location, rooms, closures }: { locati
   return (
     <div className="space-y-6">
       {/* Back */}
-      <Link href="/book" className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 transition-colors">
+      <Link href="/meetingrooms" className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 transition-colors">
         <ArrowLeft size={15} />
         All locations
       </Link>
@@ -616,7 +616,7 @@ export default function AvailabilityView({ location, rooms, closures }: { locati
               onClear={() => { setAllDay(false); setSelectedStart(''); setSelectedEnd('') }}
               outsideHoursContact={{ phone, email: CONTACT_EMAIL }}
               bookHref={(roomId, start, end) =>
-                `/book/request?room=${roomId}&date=${selectedDate}&start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}&location=${location.slug}`}
+                `/meetingrooms/request?room=${roomId}&date=${selectedDate}&start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}&location=${location.slug}`}
               priceFor={(roomId, start, end) => {
                 const r = rooms.find(x => x.id === roomId)
                 if (!r) return ''
@@ -1024,7 +1024,7 @@ export default function AvailabilityView({ location, rooms, closures }: { locati
                   <div className="px-5 py-4">
                     {canContinue ? (
                       <Link
-                        href={`/book/request?room=${selectedRoom.id}&date=${selectedDate}&start=${encodeURIComponent(selectedStart)}&end=${encodeURIComponent(selectedEnd)}&location=${location.slug}`}
+                        href={`/meetingrooms/request?room=${selectedRoom.id}&date=${selectedDate}&start=${encodeURIComponent(selectedStart)}&end=${encodeURIComponent(selectedEnd)}&location=${location.slug}`}
                         className="block w-full text-center bg-booking-600 hover:bg-booking-700 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
                       >
                         Proceed to Payment →

@@ -17,12 +17,12 @@ export default async function BookRequestPage({
 }) {
   const { room: roomId, date, start, end, location: locationSlug } = await searchParams
 
-  if (!roomId || !date || !start || !end || !locationSlug) redirect('/book')
+  if (!roomId || !date || !start || !end || !locationSlug) redirect('/meetingrooms')
 
   // Someone who edited the address (or hit a stale link) shouldn't reach a
   // checkout for a Saturday, a past time or a 15-minute slot — send them
   // back to pick again rather than showing a form the server will refuse.
-  if (roomBookingError(date, start, end, await getClosureMap('rooms'))) redirect(`/book/${locationSlug}`)
+  if (roomBookingError(date, start, end, await getClosureMap('rooms'))) redirect(`/meetingrooms/${locationSlug}`)
 
   const admin = createAdminClient()
 

@@ -8,7 +8,7 @@
 // there and none of this applies — `bookingHost` is only set in production.
 
 /** Pages that belong to the customer-facing booking site. */
-export const BOOKING_PATHS = ['/day-pass', '/book', '/my-bookings']
+export const BOOKING_PATHS = ['/day-pass', '/meetingrooms', '/my-bookings']
 
 export const BOOKING_HOST = 'bookings.bizhaus.com'
 export const PORTAL_HOST  = 'members.bizhaus.com'

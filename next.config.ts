@@ -22,6 +22,19 @@ const nextConfig: NextConfig = {
     return [
       { source: '/day-pass/account', destination: '/my-bookings', permanent: false },
       { source: '/day-pass/login', destination: '/my-bookings/login', permanent: false },
+      // Conference rooms moved from /book to /meetingrooms
+      // (Caroline, 2026-11-30). Anything already pointing at the old path
+      // keeps working: links handed out, bookmarks, and anywhere off this
+      // site we do not know about. The query string is carried over by
+      // Next, which matters because the checkout page depends on it
+      // entirely.
+      //
+      // Not /rooms, which would have fought the room photos: those are
+      // served from public/rooms, so /rooms/es-library-room.jpg and a
+      // /rooms/[location] page would have been competing for the same
+      // path.
+      { source: '/book', destination: '/meetingrooms', permanent: false },
+      { source: '/book/:path*', destination: '/meetingrooms/:path*', permanent: false },
     ]
   },
 }
