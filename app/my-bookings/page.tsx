@@ -485,7 +485,7 @@ function BookingCard({ b, isPast }: { b: UnifiedBooking; isPast: boolean }) {
           that half waits until after (Caroline, 2026-11-24). */}
       {b.kind === 'room' && b.cancellableRoomConfirmation && (
         <div className="px-4 sm:px-5 py-2.5 border-t border-gray-100 text-[13px] leading-relaxed text-gray-500">
-          Cancelling holds this booking&rsquo;s value as credit toward a future date. It is not refunded to your card.
+          Cancelling holds this booking&rsquo;s value as credit toward a future date.
         </div>
       )}
 

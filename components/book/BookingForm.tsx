@@ -428,8 +428,7 @@ function CheckoutForm({
             (Caroline, 2026-11-30). The email is kept for after the
             cutoff, when the button is gone and we are the only option. */}
         <p><span className="font-semibold text-gray-900">Cancellation policy:</span> Bookings can be cancelled up to 9 PM the night before for full credit toward a future date. To cancel, go to{' '}
-          <a href="/my-bookings" className="text-booking-600 hover:underline">My Bookings</a>. After that, contact us at{' '}
-          <a href="mailto:bookings@bizhaus.com" className="text-booking-600 hover:underline">bookings@bizhaus.com</a>.</p>
+          <a href="/my-bookings" className="text-booking-600 hover:underline">My Bookings</a>.</p>
       </div>
 
       <div className="flex justify-center">

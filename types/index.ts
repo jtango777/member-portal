@@ -89,6 +89,8 @@ export type Reservation = {
   created_at: string
   recurrence_group_id: string | null
   is_admin_block: boolean
+  /** Booked through /book by somebody with no member profile. */
+  is_external_booking?: boolean
   historical_email: string | null
   cancellation_requested_at: string | null
   profiles?: Profile

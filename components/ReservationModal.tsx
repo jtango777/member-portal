@@ -490,9 +490,17 @@ export default function ReservationModal({
                 {!reservation.is_admin_block && (
                   <div>
                     <p className="text-xs text-gray-500 mb-0.5">Booked by</p>
+                    {/* A booking off /book has no member profile behind it,
+                        so this sat empty and read as missing data rather
+                        than as an outside booking (Caroline, 2026-11-30).
+                        Off the column, not off the title text. */}
                     <p className="text-sm text-gray-800">
-                      {reservation.profiles?.full_name}
-                      {reservation.companies?.name ? ` · ${reservation.companies.name}` : ''}
+                      {reservation.is_external_booking
+                        ? 'External'
+                        : <>
+                            {reservation.profiles?.full_name}
+                            {reservation.companies?.name ? ` · ${reservation.companies.name}` : ''}
+                          </>}
                     </p>
                   </div>
                 )}

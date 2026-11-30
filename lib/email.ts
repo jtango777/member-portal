@@ -331,8 +331,6 @@ ${calendarBlock}
       <p style="color:#94a3b8;font-size:13px;margin:0;border-top:1px solid #f1f5f9;padding-top:20px;">
         <strong style="color:#64748b;">Cancellation policy:</strong> Bookings can be cancelled up to 9 PM the night before for full credit toward a future date.
         <a href="${BOOKINGS_URL}/my-bookings" style="color:#4f9645;text-decoration:none;font-weight:600;">Click here to cancel</a>.
-        After that, contact us at
-        <a href="mailto:bookings@bizhaus.com" style="color:#4f9645;text-decoration:none;">bookings@bizhaus.com</a>.
       </p>
     `, 'Meeting Rooms')
 }
