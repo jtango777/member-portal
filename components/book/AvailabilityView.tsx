@@ -615,8 +615,6 @@ export default function AvailabilityView({ location, rooms, closures }: { locati
               }}
               onClear={() => { setAllDay(false); setSelectedStart(''); setSelectedEnd('') }}
               outsideHoursContact={{ phone, email: CONTACT_EMAIL }}
-              bookHref={(roomId, start, end) =>
-                `/meetingrooms/request?room=${roomId}&date=${selectedDate}&start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}&location=${location.slug}`}
               priceFor={(roomId, start, end) => {
                 const r = rooms.find(x => x.id === roomId)
                 if (!r) return ''

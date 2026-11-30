@@ -51,7 +51,7 @@ function mins(s: string) {
 
 export default function DayGrid({
   rooms, slots, closeSlot, labelFor, busy, nowMinutes,
-  selectedRoomId, selectedStart, selectedEnd, onSelect, onClear, bookHref, priceFor,
+  selectedRoomId, selectedStart, selectedEnd, onSelect, onClear, priceFor,
   closedNote, dayLabel, onPrevDay, onNextDay, canPrevDay, canNextDay,
   outsideHoursContact,
 }: {
@@ -71,7 +71,6 @@ export default function DayGrid({
   /** Drop the chosen time and leave nothing highlighted. */
   onClear: () => void
   /** Where "Book" goes, once there is something to book. */
-  bookHref: (roomId: string, start: string, end: string) => string
   priceFor: (roomId: string, start: string, end: string) => string
   /**
    * Why the whole day is shut — a weekend, a holiday, a closure. The grid
@@ -432,39 +431,25 @@ export default function DayGrid({
                               ><X size={12} /></button>
                             </div>
 
-                            {roomy && (
-                              <a
-                                href={bookHref(room.id, selected.start, selected.end)}
-                                className="pointer-events-auto absolute left-1.5 bottom-1.5 rounded-md bg-booking-600 hover:bg-booking-700
-                                           px-2 py-1 text-[11px] font-semibold text-white shadow-sm whitespace-nowrap"
-                              >
-                                Book →
-                              </a>
-                            )}
                           </div>
 
-                          {/* Too short to hold the button, so it sits
-                              under the fill as its own small card. On its
-                              own it landed half across whatever was booked
-                              below and the two ran together
-                              (Caroline, 2026-11-20). */}
-                          {!roomy && (
+                          {/* A selection too short to show its price
+                              inside the fill shows it just below instead.
+                              This used to carry a "Book →" button too,
+                              which competed with Proceed to Payment in
+                              the panel (Caroline, 2026-11-30). With the
+                              button gone there is nothing to show when
+                              the price already fits, so it is left out
+                              rather than drawn empty. */}
+                          {!roomy && !mid && (
                           <div
                             className="absolute left-1 z-20 flex items-center gap-1.5
                                        rounded-lg bg-white ring-1 ring-gray-200 shadow-md px-1.5 py-1"
                             style={{ top: fits ? below : Math.max(selTop - 32, 0) }}
                           >
-                            <a
-                              href={bookHref(room.id, selected.start, selected.end)}
-                              className="rounded-md bg-booking-600 hover:bg-booking-700 px-2 py-1 text-[11px] font-semibold text-white shadow-sm whitespace-nowrap"
-                            >
-                              Book →
-                            </a>
-                            {!mid && (
-                              <span className="text-[10px] text-gray-500 whitespace-nowrap">
-                                {priceFor(room.id, selected.start, selected.end)}
-                              </span>
-                            )}
+                            <span className="text-[10px] text-gray-500 whitespace-nowrap">
+                              {priceFor(room.id, selected.start, selected.end)}
+                            </span>
                           </div>
                           )}
                         </>
