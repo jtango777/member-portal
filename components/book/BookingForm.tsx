@@ -423,7 +423,12 @@ function CheckoutForm({
           availability page no longer carries a line of its own
           (Caroline, 2026-11-20). */}
       <div className="bg-white ring-1 ring-gray-200/80 rounded-xl p-4 text-sm text-gray-600">
-        <p><span className="font-semibold text-gray-900">Cancellation policy:</span> Bookings can be cancelled up to 9 PM the night before for full credit toward a future date. To cancel, contact us at{' '}
+        {/* Says to use My Bookings, because since 2026-11-20 you can, and
+            this still read as though ringing us were the only way
+            (Caroline, 2026-11-30). The email is kept for after the
+            cutoff, when the button is gone and we are the only option. */}
+        <p><span className="font-semibold text-gray-900">Cancellation policy:</span> Bookings can be cancelled up to 9 PM the night before for full credit toward a future date. To cancel, go to{' '}
+          <a href="/my-bookings" className="text-booking-600 hover:underline">My Bookings</a>. After that, contact us at{' '}
           <a href="mailto:bookings@bizhaus.com" className="text-booking-600 hover:underline">bookings@bizhaus.com</a>.</p>
       </div>
 
