@@ -1055,7 +1055,7 @@ export default function AvailabilityView({ location, rooms, closures }: { locati
             {view === 'rooms' && selectedRoom && !dateClosed && (
               <div className="px-5 py-3 bg-gray-50 border-t border-gray-100">
                 <p className="text-xs text-gray-600">
-                  Need outside 9 AM–5 PM Monday–Friday?{' '}
+                  Need it outside of normal business hours?{' '}
                   <a href={`tel:${phone.replace(/\D/g,'')}`} className="font-medium underline hover:text-gray-900">{phone}</a>
                   {' '}or{' '}
                   <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium underline hover:text-gray-900">{CONTACT_EMAIL}</a>
