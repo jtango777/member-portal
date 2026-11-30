@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { format, addDays, subDays } from 'date-fns'
-import { ArrowLeft, Check, ImageIcon, Phone, Mail, ChevronLeft, ChevronRight, Clock, Users, CalendarDays } from 'lucide-react'
+import { ArrowLeft, Check, ImageIcon, Phone, Mail, ChevronLeft, ChevronRight, Clock, Users, CalendarDays, DoorOpen } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import MiniDatePicker from '@/components/MiniDatePicker'
 import Collapse from '@/components/Collapse'
@@ -525,18 +525,38 @@ export default function AvailabilityView({ location, rooms, closures }: { locati
           changed AND a link that changed meant two bits of text morphing
           on every press, and the browser drew a square focus box over
           the link afterwards (Caroline, 2026-11-19). */}
-      <div className="-mt-1">
-        <button
-          type="button"
-          onClick={switchView}
-          className="inline-flex items-center gap-1.5 -ml-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-600
-                     ring-1 ring-gray-200/80 bg-white
-                     hover:text-gray-900 hover:ring-gray-300 transition-colors
-                     focus:outline-none focus-visible:ring-2 focus-visible:ring-booking-500"
-        >
-          <CalendarDays size={14} />
-          {view === 'rooms' ? 'View full calendar' : 'View rooms'}
-        </button>
+      {/* Folder tabs, not a button. As a lone button it read as an action
+          floating above the page with no obvious place in the flow, and
+          nothing said a second view existed until you pressed it
+          (Caroline, 2026-11-30). Two tabs show both ways of looking at
+          the day at once, and which one you are on.
+
+          The active tab joins the content below it by sitting on top of
+          the shared border, which is what makes it read as a folder tab
+          rather than two more buttons. */}
+      <div className="border-b border-gray-200 flex items-end gap-1" role="tablist" aria-label="How to view availability">
+        {([['rooms', 'Rooms', DoorOpen], ['calendar', 'Calendar', CalendarDays]] as const).map(([id, label, Icon]) => {
+          const active = view === id
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => { if (!active) switchView() }}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-t-lg px-4 py-2 text-sm font-medium -mb-px border transition-colors',
+                'focus:outline-none focus-visible:ring-2 focus-visible:ring-booking-500',
+                active
+                  ? 'bg-white text-gray-900 border-gray-200 border-b-white'
+                  : 'bg-transparent text-gray-500 border-transparent hover:text-gray-800',
+              )}
+            >
+              <Icon size={14} />
+              {label}
+            </button>
+          )
+        })}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -759,14 +779,14 @@ export default function AvailabilityView({ location, rooms, closures }: { locati
 
             {!selectedRoom ? (
               <div className="px-5 py-6">
-                <div className="text-sm font-semibold text-gray-900">Pick a room to see times</div>
+                <div className="text-sm font-semibold text-gray-900">Pick a room to check availability</div>
                 {/* There are no photos on the calendar view, so telling
                     someone to click one sends them looking for something
                     that is not there (Caroline, 2026-11-20). */}
                 <p className="text-sm text-gray-500 mt-1">
                   {view === 'calendar'
                     ? 'Click any free time on the calendar, or choose a room here.'
-                    : 'Click a photo, or choose one here. Whatever you can select is free.'}
+                    : 'Click a photo, or choose one here.'}
                 </p>
                 <div className="mt-3">{roomPicker}</div>
               </div>
