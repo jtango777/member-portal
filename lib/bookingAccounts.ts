@@ -9,7 +9,9 @@ export type CreateBookingCustomerResult =
 // account system (see migration 044/045 notes). Kept in one place after a
 // bug where day-pass's duplicate-email detection was fixed but would have
 // silently stayed broken in a second, separately-hand-copied version.
-export type BookingCustomer = { id: string; first_name: string; last_name: string; email: string }
+// phone is here so checkout can stop asking somebody who is signed in for
+// a number we already hold (Caroline, 2026-11-30).
+export type BookingCustomer = { id: string; first_name: string; last_name: string; email: string; phone: string | null }
 
 // Someone who already has a BizHaus login (staff or a portal member) can't
 // sign up for a booking account — the email is taken — and logging in used
@@ -22,7 +24,7 @@ export async function getOrLinkBookingCustomer(userId: string, create: boolean):
   const admin = createAdminClient()
   const { data: existing } = await admin
     .from('booking_customers')
-    .select('id, first_name, last_name, email')
+    .select('id, first_name, last_name, email, phone')
     .eq('id', userId)
     .maybeSingle()
   if (existing) return existing
@@ -40,7 +42,9 @@ export async function getOrLinkBookingCustomer(userId: string, create: boolean):
   const first_name = profile?.first_name?.trim() || fullFirst || email.split('@')[0]
   const last_name  = profile?.last_name?.trim() || fullRest.join(' ')
 
-  const customer = { id: userId, first_name, last_name, email }
+  // A staff or member login being linked for the first time has no
+  // booking phone yet; checkout asks for one and saves it.
+  const customer = { id: userId, first_name, last_name, email, phone: null }
   if (!create) return customer
 
   const { error } = await admin.from('booking_customers').upsert(customer, { onConflict: 'id', ignoreDuplicates: true })

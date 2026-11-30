@@ -13,6 +13,19 @@ import { useEffect, useState } from 'react'
 // login fires the event below.
 export const AUTH_CHANGED_EVENT = 'bizhaus:booking-auth-changed'
 
+/**
+ * Asked for by the header's "Log in", answered by any page that can sign
+ * somebody in without navigating.
+ *
+ * Joe pressed this halfway through a booking and was taken out to
+ * /my-bookings, losing everything he had filled in, while the Log in
+ * inside the form behaved itself (Caroline, 2026-11-30). A page with its
+ * own dialog now calls preventDefault() on this and opens that instead.
+ * Nothing listening, and the link navigates as before, carrying where to
+ * come back to.
+ */
+export const LOGIN_REQUESTED_EVENT = 'bizhaus:login-requested'
+
 export default function HeaderAccountLink({ initial }: { initial: boolean }) {
   const [isCustomer, setIsCustomer] = useState(initial)
 
@@ -33,7 +46,20 @@ export default function HeaderAccountLink({ initial }: { initial: boolean }) {
   return (
     <span className="text-sm text-gray-500 whitespace-nowrap">
       <span className="hidden sm:inline">Have an account? </span>
-      <a href="/my-bookings/login" className="text-booking-700 font-medium hover:underline">Log in</a>
+      <a
+        href="/my-bookings/login"
+        onClick={e => {
+          const asked = new CustomEvent(LOGIN_REQUESTED_EVENT, { cancelable: true })
+          const handled = !window.dispatchEvent(asked)
+          if (handled) { e.preventDefault(); return }
+          // Nothing on this page can do it in place, so go to the login
+          // page and come straight back here afterwards.
+          e.preventDefault()
+          const back = window.location.pathname + window.location.search
+          window.location.href = `/my-bookings/login?next=${encodeURIComponent(back)}`
+        }}
+        className="text-booking-700 font-medium hover:underline"
+      >Log in</a>
     </span>
   )
 }

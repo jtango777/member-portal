@@ -26,7 +26,12 @@ export default function DayPassLoginPage() {
     // booking account created now (otherwise /my-bookings bounced
     // them straight back out — a dead loop).
     await fetch('/api/day-pass/my-account', { method: 'POST' })
-    router.push('/my-bookings')
+    // Back where they came from, when they were sent here from somewhere
+    // mid-task. Only a path on this site: an absolute URL here would be
+    // an open redirect (Caroline, 2026-11-30).
+    const asked = new URLSearchParams(window.location.search).get('next')
+    const safe = asked && asked.startsWith('/') && !asked.startsWith('//') ? asked : '/my-bookings'
+    router.push(safe)
     router.refresh()
   }
 

@@ -14,11 +14,11 @@ import {
 import { cn } from '@/lib/utils'
 import Recaptcha, { RecaptchaHandle } from '@/components/Recaptcha'
 import { createClient } from '@/lib/supabase/client'
-import { AUTH_CHANGED_EVENT } from '@/components/day-pass/HeaderAccountLink'
+import { AUTH_CHANGED_EVENT, LOGIN_REQUESTED_EVENT } from '@/components/day-pass/HeaderAccountLink'
 import { money } from '@/lib/money'
 
 
-type ExistingCustomer = { id: string; first_name: string; last_name: string; email: string }
+type ExistingCustomer = { id: string; first_name: string; last_name: string; email: string; phone?: string | null }
 
 type Props = {
   roomId:       string
@@ -56,6 +56,15 @@ function CheckoutForm({
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [phone,   setPhone]   = useState('')
+  // Joe was asked for a number his account already had (Caroline,
+  // 2026-11-30). Filled in only while the box is still empty, so it never
+  // lands on top of something being typed, and left editable: the number
+  // for a booking is who to ring about that booking, which is not always
+  // the one on file.
+  useEffect(() => {
+    const known = existingCustomer?.phone
+    if (known) setPhone(current => current.trim() ? current : known)
+  }, [existingCustomer])
   const [company, setCompany] = useState('')
   const [notes,   setNotes]   = useState('')
   const [loading, setLoading] = useState(false)
@@ -88,6 +97,18 @@ function CheckoutForm({
   // sent to /my-bookings/login mid-checkout means losing the room and time
   // you picked (Caroline, 2026-09-17).
   const [showLogin, setShowLogin] = useState(false)
+  // The header's "Log in" asks before it navigates. Answering it here
+  // keeps somebody mid-checkout exactly where they are, which is what
+  // the Log in inside this form already did (Caroline, 2026-11-30).
+  useEffect(() => {
+    function handle(e: Event) {
+      e.preventDefault()
+      setShowLogin(true)
+      setLoginError(null)
+    }
+    window.addEventListener(LOGIN_REQUESTED_EVENT, handle)
+    return () => window.removeEventListener(LOGIN_REQUESTED_EVENT, handle)
+  }, [])
   const [loggingIn, setLoggingIn] = useState(false)
   const [loginEmail, setLoginEmail] = useState('')
   const [loginPassword, setLoginPassword] = useState('')
@@ -540,7 +561,12 @@ export default function BookingForm(props: Props) {
       {/* Booking summary */}
       <div className="bg-white ring-1 ring-gray-200/80 rounded-xl p-5 space-y-3">
         <h2 className="font-semibold text-gray-900">Booking summary</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+        {/* Each item as wide as it needs, with one gap between them.
+            Three equal columns made the spacing look wrong, because the
+            contents are nowhere near equal: "El Segundo" left a hole
+            while the date ran out of room and broke across three lines
+            (Caroline, 2026-11-30). */}
+        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-y-3 sm:gap-x-10 text-sm">
           <div className="flex items-start gap-2 text-gray-600">
             <MapPin size={15} className="mt-0.5 shrink-0 text-booking-600" />
             <div>
@@ -551,8 +577,10 @@ export default function BookingForm(props: Props) {
           <div className="flex items-start gap-2 text-gray-600">
             <Clock size={15} className="mt-0.5 shrink-0 text-booking-600" />
             <div>
-              <p className="font-medium text-gray-900">{startLabel} – {endLabel}</p>
-              <p>{formattedDate}</p>
+              <p className="font-medium text-gray-900 whitespace-nowrap">{startLabel} – {endLabel}</p>
+              {/* The longest thing here, and breaking it put "2026" on a
+                  line of its own. */}
+              <p className="whitespace-nowrap">{formattedDate}</p>
             </div>
           </div>
           <div className="flex items-start gap-2 text-gray-600">
