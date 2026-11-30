@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { createClient } from '@/lib/supabase/client'
 
 // The header's "Log in" vs "My Bookings" link. This is a client component
 // purely so it can react to the in-page login dialog: the day-pass checkout
@@ -28,6 +29,7 @@ export const LOGIN_REQUESTED_EVENT = 'bizhaus:login-requested'
 
 export default function HeaderAccountLink({ initial }: { initial: boolean }) {
   const [isCustomer, setIsCustomer] = useState(initial)
+  const [signingOut, setSigningOut] = useState(false)
 
   useEffect(() => {
     function recheck() {
@@ -40,8 +42,34 @@ export default function HeaderAccountLink({ initial }: { initial: boolean }) {
     return () => window.removeEventListener(AUTH_CHANGED_EVENT, recheck)
   }, [])
 
+  // Signing out had to be done from inside My Bookings, so anybody on a
+  // booking page could see they were signed in with no way to stop being
+  // (Caroline, 2026-11-30). Reloads rather than navigating, so you stay on
+  // the page you were looking at, now signed out.
+  async function signOut() {
+    setSigningOut(true)
+    try {
+      await createClient().auth.signOut()
+    } finally {
+      window.location.reload()
+    }
+  }
+
   if (isCustomer) {
-    return <a href="/my-bookings" className="text-sm text-booking-700 font-medium hover:underline whitespace-nowrap">My Bookings</a>
+    return (
+      <span className="flex items-center gap-3 whitespace-nowrap">
+        <a href="/my-bookings" className="text-sm text-booking-700 font-medium hover:underline">My Bookings</a>
+        <span aria-hidden className="text-gray-300">|</span>
+        <button
+          type="button"
+          onClick={signOut}
+          disabled={signingOut}
+          className="text-sm text-gray-500 hover:text-gray-700 hover:underline disabled:opacity-50"
+        >
+          {signingOut ? 'Signing out…' : 'Sign out'}
+        </button>
+      </span>
+    )
   }
   return (
     <span className="text-sm text-gray-500 whitespace-nowrap">
