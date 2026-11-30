@@ -205,7 +205,36 @@ function CheckoutForm({
       window.dispatchEvent(new Event(AUTH_CHANGED_EVENT))
     }
 
-    // 1. Confirm payment with Stripe
+    // 1. One last look before any money moves.
+    //
+    // The slot is not held while somebody fills this in, so two people can
+    // sit on the same time and both pay. The server checks again after
+    // payment and refunds the loser, which is safe but a wretched
+    // experience: charged, then told it is gone, then waiting days for the
+    // refund. Checking here shrinks the window from the length of a
+    // checkout to about a second (Caroline, 2026-11-30).
+    //
+    // It narrows the race, it does not end it. The database constraint and
+    // the refund after payment are still what make this correct.
+    try {
+      const availRes = await fetch(`/api/book/availability?roomId=${roomId}&date=${date}`)
+      const blocked: string[] = (await availRes.json())?.blockedSlots ?? []
+      // Slot values are unpadded, e.g. "9:00" and "14:30", same as the API.
+      const slot = (mins: number) => `${Math.floor(mins / 60)}:${mins % 60 === 0 ? '00' : '30'}`
+      const toMins = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
+      const wanted: string[] = []
+      for (let m = toMins(start); m < toMins(end); m += 30) wanted.push(slot(m))
+      if (wanted.some(w => blocked.includes(w))) {
+        setError('Sorry, somebody just booked this time. You have not been charged. Please go back and pick another slot.')
+        setLoading(false)
+        return
+      }
+    } catch {
+      // The check itself failing must not block a legitimate booking: the
+      // server still checks after payment, and refunds if the slot has gone.
+    }
+
+    // 2. Confirm payment with Stripe
     const { error: stripeError, paymentIntent } = await stripe.confirmPayment({
       elements,
       redirect: 'if_required',
@@ -228,7 +257,7 @@ function CheckoutForm({
       return
     }
 
-    // 2. Create booking in DB
+    // 3. Create booking in DB
     const res = await fetch('/api/book/request', {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
