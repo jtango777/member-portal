@@ -142,7 +142,18 @@ export default function AvailabilityView({ location, rooms, closures }: { locati
       img.src = url
     }
   }
-  const [expandedRoom,  setExpandedRoom]  = useState<string | null>(null)
+  // A set, not one id: opening a second room used to shut the first, so
+  // you could never read two descriptions side by side, which is exactly
+  // what you want when choosing between rooms (Caroline, 2026-12-01).
+  const [expandedRooms, setExpandedRooms] = useState<Set<string>>(new Set())
+  function toggleRoomDetails(id: string) {
+    setExpandedRooms(open => {
+      const next = new Set(open)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
   const [selectedRoom,  setSelectedRoom]  = useState<BookRoom | null>(null)
   const [selectedDate,  setSelectedDate]  = useState(today)
   const [blockedSlots,  setBlockedSlots]  = useState<string[]>([])
@@ -727,16 +738,16 @@ export default function AvailabilityView({ location, rooms, closures }: { locati
                 <div>
                   <button
                     type="button"
-                    onClick={e => { e.stopPropagation(); setExpandedRoom(expandedRoom === room.id ? null : room.id) }}
+                    onClick={e => { e.stopPropagation(); toggleRoomDetails(room.id) }}
                     className="flex items-center gap-1 text-xs text-gray-400 hover:text-gray-600 transition-colors"
                   >
                     <ChevronRight
                       size={13}
-                      className={cn('transition-transform duration-200', expandedRoom === room.id ? 'rotate-90' : 'rotate-0')}
+                      className={cn('transition-transform duration-200', expandedRooms.has(room.id) ? 'rotate-90' : 'rotate-0')}
                     />
                     See details on this room
                   </button>
-                  <Collapse open={expandedRoom === room.id}>
+                  <Collapse open={expandedRooms.has(room.id)}>
                     <p className="text-sm text-gray-500 leading-relaxed mt-2">
                       {room.description}
                     </p>
