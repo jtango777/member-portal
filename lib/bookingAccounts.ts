@@ -1,5 +1,21 @@
 import { createAdminClient } from '@/lib/supabase/server'
 
+/**
+ * Is this an address we could actually reach?
+ *
+ * "test@test" passes the browser's own type="email" check, which only
+ * wants an @, so somebody typed one and got a real account out of it
+ * (Caroline, 2026-11-30). Requiring a dot after the @ is the same shape
+ * /book's own booking route has always demanded, so an address that got
+ * past here would have been rejected a moment later anyway.
+ *
+ * Deliberately loose beyond that. Anything stricter starts refusing valid
+ * addresses, and the only proof an address works is sending to it.
+ */
+export function isPlausibleEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
+}
+
 export type CreateBookingCustomerResult =
   | { ok: true; customerId: string }
   | { ok: false; status: number; error: string }
@@ -66,6 +82,10 @@ export async function createBookingCustomerAccount({
 }): Promise<CreateBookingCustomerResult> {
   if (!firstName.trim() || !lastName.trim() || !email.trim() || !password) {
     return { ok: false, status: 400, error: 'Missing required fields.' }
+  }
+  // Here rather than in each route, so day pass and rooms cannot drift.
+  if (!isPlausibleEmail(email)) {
+    return { ok: false, status: 400, error: 'That does not look like an email address. Please check it.' }
   }
   // Required on both products since 2026-10-01 (Joe's call). Same shape
   // check as /book has always used.

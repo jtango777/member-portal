@@ -146,6 +146,13 @@ function CheckoutForm({
       setError('One moment, still checking whether you have an account.')
       return
     }
+    if (!existingCustomer && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      // The browser's own type="email" accepts "test@test", so somebody
+      // typed one and got an account (Caroline, 2026-11-30). Same shape
+      // the server now insists on, said here so they hear it sooner.
+      setError('That does not look like an email address. Please check it.')
+      return
+    }
     if (!existingCustomer && password.length < 8) {
       setError('Your password needs to be at least 8 characters.')
       return
@@ -166,7 +173,41 @@ function CheckoutForm({
     setLoading(true)
     setError(null)
 
-    // 0. Create the account first if this isn't an already-logged-in
+    // 1. One last look before anything is created or charged.
+    //
+    // Runs before the account, not just before the payment: a collision
+    // used to leave a brand new account behind for a booking that never
+    // happened (Caroline, 2026-11-30).
+    //
+    // The slot is not held while somebody fills this in, so two people can
+    // sit on the same time and both pay. The server checks again after
+    // payment and refunds the loser, which is safe but a wretched
+    // experience: charged, then told it is gone, then waiting days for the
+    // refund. Checking here shrinks the window from the length of a
+    // checkout to about a second (Caroline, 2026-11-30).
+    //
+    // It narrows the race, it does not end it. The database constraint and
+    // the refund after payment are still what make this correct.
+    try {
+      const availRes = await fetch(`/api/book/availability?roomId=${roomId}&date=${date}`)
+      const blocked: string[] = (await availRes.json())?.blockedSlots ?? []
+      // Slot values are unpadded, e.g. "9:00" and "14:30", same as the API.
+      const slot = (mins: number) => `${Math.floor(mins / 60)}:${mins % 60 === 0 ? '00' : '30'}`
+      const toMins = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
+      const wanted: string[] = []
+      for (let m = toMins(start); m < toMins(end); m += 30) wanted.push(slot(m))
+      if (wanted.some(w => blocked.includes(w))) {
+        setError('Sorry, somebody just booked this time. You have not been charged. Please go back and pick another slot.')
+        setLoading(false)
+        return
+      }
+    } catch {
+      // The check itself failing must not block a legitimate booking: the
+      // server still checks after payment, and refunds if the slot has gone.
+    }
+
+
+    // 2. Create the account if this isn't an already-logged-in
     // customer — /meetingrooms now requires one, same as day-pass.
     let customerId = existingCustomer?.id
     const guestName = existingCustomer ? `${existingCustomer.first_name} ${existingCustomer.last_name}` : `${firstName.trim()} ${lastName.trim()}`
@@ -205,36 +246,7 @@ function CheckoutForm({
       window.dispatchEvent(new Event(AUTH_CHANGED_EVENT))
     }
 
-    // 1. One last look before any money moves.
-    //
-    // The slot is not held while somebody fills this in, so two people can
-    // sit on the same time and both pay. The server checks again after
-    // payment and refunds the loser, which is safe but a wretched
-    // experience: charged, then told it is gone, then waiting days for the
-    // refund. Checking here shrinks the window from the length of a
-    // checkout to about a second (Caroline, 2026-11-30).
-    //
-    // It narrows the race, it does not end it. The database constraint and
-    // the refund after payment are still what make this correct.
-    try {
-      const availRes = await fetch(`/api/book/availability?roomId=${roomId}&date=${date}`)
-      const blocked: string[] = (await availRes.json())?.blockedSlots ?? []
-      // Slot values are unpadded, e.g. "9:00" and "14:30", same as the API.
-      const slot = (mins: number) => `${Math.floor(mins / 60)}:${mins % 60 === 0 ? '00' : '30'}`
-      const toMins = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
-      const wanted: string[] = []
-      for (let m = toMins(start); m < toMins(end); m += 30) wanted.push(slot(m))
-      if (wanted.some(w => blocked.includes(w))) {
-        setError('Sorry, somebody just booked this time. You have not been charged. Please go back and pick another slot.')
-        setLoading(false)
-        return
-      }
-    } catch {
-      // The check itself failing must not block a legitimate booking: the
-      // server still checks after payment, and refunds if the slot has gone.
-    }
-
-    // 2. Confirm payment with Stripe
+    // 3. Confirm payment with Stripe
     const { error: stripeError, paymentIntent } = await stripe.confirmPayment({
       elements,
       redirect: 'if_required',
@@ -257,7 +269,7 @@ function CheckoutForm({
       return
     }
 
-    // 3. Create booking in DB
+    // 4. Create booking in DB
     const res = await fetch('/api/book/request', {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
