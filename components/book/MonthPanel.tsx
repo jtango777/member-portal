@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths, isBefore, startOfDay } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn, isSameDay } from '@/lib/utils'
@@ -27,6 +27,21 @@ export default function MonthPanel({
   dayUnavailable?: (date: string) => string | null
 }) {
   const [month, setMonth] = useState(() => new Date(value + 'T12:00:00'))
+  // Follow the chosen day into its month. This was set once on mount, so
+  // stepping the grid from Nov 30 to Dec 1 left the little calendar still
+  // showing November with the 30th marked, disagreeing with the grid
+  // beside it (Caroline, 2026-11-30).
+  //
+  // Returns the same month object when it already matches, so paging
+  // through months by hand is not undone: that does not change `value`,
+  // so this does not run.
+  useEffect(() => {
+    const chosen = new Date(value + 'T12:00:00')
+    setMonth(current =>
+      current.getMonth() === chosen.getMonth() && current.getFullYear() === chosen.getFullYear()
+        ? current
+        : chosen)
+  }, [value])
   const today = new Date()
   const selected = new Date(value + 'T12:00:00')
 
