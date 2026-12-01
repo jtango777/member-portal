@@ -748,18 +748,44 @@ export default function AvailabilityView({ location, rooms, closures }: { locati
               })()}
               {/* ──────────────────────────────────────────────────────────────────────────────────── */}
 
-              {/* Only when there's something to read. Every room's description
-                  is empty right now, so this was "See details on this room"
-                  opening onto "Details coming soon." nine times over
-                  (Caroline spotted it, 2026-09-22). Fill them in at
-                  /dashboard/admin/rooms and the toggle comes back. */}
-              {room.description && (
+              {/* The kit on the card, always; the prose behind a toggle.
+                  What is in the room is what people compare on, so it
+                  should not need a click, while the description is the
+                  part you read once about the one room you are weighing
+                  up (Caroline, 2026-12-01).
+
+                  Each half appears only if it has something to say: a
+                  room with no features shows no row, and one with no
+                  description shows no toggle. */}
+              {((room.features?.length ?? 0) > 0 || room.description) && (
               <div className="px-4 py-3">
                 <div>
+                  {(room.features?.length ?? 0) > 0 && (
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                      <span className="inline-flex items-center gap-1.5 text-xs text-gray-600">
+                        <Users size={13} className="text-gray-400" />
+                        {room.capacity} seats
+                      </span>
+                      {room.features!.map(f => {
+                        const Icon = featureIcon(f)
+                        return (
+                          <span key={f} className="inline-flex items-center gap-1.5 text-xs text-gray-600">
+                            <Icon size={13} className="text-gray-400" />
+                            {f}
+                          </span>
+                        )
+                      })}
+                    </div>
+                  )}
+                  {room.description && (
+                  <>
                   <button
                     type="button"
                     onClick={e => { e.stopPropagation(); toggleRoomDetails(room.id) }}
-                    className="flex items-center gap-1 text-xs text-gray-400 hover:text-gray-600 transition-colors"
+                    className={cn(
+                      'flex items-center gap-1 text-xs text-gray-400 hover:text-gray-600 transition-colors',
+                      (room.features?.length ?? 0) > 0 && 'mt-2.5',
+                    )}
                   >
                     <ChevronRight
                       size={13}
@@ -768,33 +794,12 @@ export default function AvailabilityView({ location, rooms, closures }: { locati
                     See details on this room
                   </button>
                   <Collapse open={expandedRooms.has(room.id)}>
-                    {/* What is in the room, before what it feels like. The
-                        kit was buried in the prose, so you had to read a
-                        sentence to find out whether there was a screen
-                        (Caroline, 2026-12-01). Set per room in
-                        Admin -> Conference Rooms; a name with no icon of
-                        its own still lists, just with a tick. */}
-                    {(room.features?.length ?? 0) > 0 && (
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2.5">
-                        <span className="inline-flex items-center gap-1.5 text-xs text-gray-600">
-                          <Users size={13} className="text-gray-400" />
-                          {room.capacity} seats
-                        </span>
-                        {room.features!.map(f => {
-                          const Icon = featureIcon(f)
-                          return (
-                            <span key={f} className="inline-flex items-center gap-1.5 text-xs text-gray-600">
-                              <Icon size={13} className="text-gray-400" />
-                              {f}
-                            </span>
-                          )
-                        })}
-                      </div>
-                    )}
                     <p className="text-sm text-gray-500 leading-relaxed mt-2">
                       {room.description}
                     </p>
                   </Collapse>
+                  </>
+                  )}
                 </div>
               </div>
               )}
