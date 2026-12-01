@@ -16,9 +16,13 @@ export default async function BookLayout({ children }: { children: React.ReactNo
   const { data: { user } } = await supabase.auth.getUser()
 
   let isBookingCustomer = false
+  // Greeting somebody by name is the clearest way to show they are signed
+  // in (Caroline, 2026-11-30).
+  let firstName: string | null = null
   if (user) {
-    const { data: customer } = await supabase.from('booking_customers').select('id').eq('id', user.id).single()
+    const { data: customer } = await supabase.from('booking_customers').select('id, first_name').eq('id', user.id).single()
     isBookingCustomer = !!customer
+    firstName = customer?.first_name ?? null
   }
 
   return (
@@ -30,7 +34,7 @@ export default async function BookLayout({ children }: { children: React.ReactNo
         <a href="https://bizhaus.com" className="flex-shrink-0"><img src="/brand/bizhaus-logo.png" alt="BizHaus" className="h-5 w-auto" /></a>
         <span className="text-xs font-bold bg-booking-600 text-white px-2.5 py-1 rounded flex-shrink-0 whitespace-nowrap">Meeting Rooms</span>
         <div className="flex-1" />
-        <HeaderAccountLink initial={isBookingCustomer} />
+        <HeaderAccountLink initial={isBookingCustomer} initialName={firstName} />
       </header>
       <main className="flex-1">
         {children}

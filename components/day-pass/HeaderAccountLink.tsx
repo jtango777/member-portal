@@ -27,15 +27,16 @@ export const AUTH_CHANGED_EVENT = 'bizhaus:booking-auth-changed'
  */
 export const LOGIN_REQUESTED_EVENT = 'bizhaus:login-requested'
 
-export default function HeaderAccountLink({ initial }: { initial: boolean }) {
+export default function HeaderAccountLink({ initial, initialName = null }: { initial: boolean; initialName?: string | null }) {
   const [isCustomer, setIsCustomer] = useState(initial)
+  const [name, setName] = useState<string | null>(initialName)
   const [signingOut, setSigningOut] = useState(false)
 
   useEffect(() => {
     function recheck() {
       fetch('/api/day-pass/my-account')
         .then(res => res.json())
-        .then(data => setIsCustomer(!!data.customer))
+        .then(data => { setIsCustomer(!!data.customer); setName(data.customer?.first_name ?? null) })
         .catch(() => {})
     }
     window.addEventListener(AUTH_CHANGED_EVENT, recheck)
@@ -58,6 +59,11 @@ export default function HeaderAccountLink({ initial }: { initial: boolean }) {
   if (isCustomer) {
     return (
       <span className="flex items-center gap-3 whitespace-nowrap">
+        {/* The name is the signal. "My Bookings" alone could as easily be
+            an invitation to log in (Caroline, 2026-11-30). Hidden on a
+            phone, where the row is tight and the two controls matter
+            more than the greeting. */}
+        {name && <span className="hidden sm:inline text-sm text-gray-600">Hi, {name}</span>}
         <a href="/my-bookings" className="text-sm text-booking-700 font-medium hover:underline">My Bookings</a>
         <span aria-hidden className="text-gray-300">|</span>
         <button

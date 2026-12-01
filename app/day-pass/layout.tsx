@@ -18,9 +18,11 @@ export default async function DayPassLayout({ children }: { children: React.Reac
   // Only show "My Reservations" for an actual day-pass customer account —
   // a member who happens to be logged in elsewhere shouldn't see it here.
   let isDayPassCustomer = false
+  let firstName: string | null = null
   if (user) {
-    const { data: customer } = await supabase.from('booking_customers').select('id').eq('id', user.id).single()
+    const { data: customer } = await supabase.from('booking_customers').select('id, first_name').eq('id', user.id).single()
     isDayPassCustomer = !!customer
+    firstName = customer?.first_name ?? null
   }
 
   return (
@@ -32,7 +34,7 @@ export default async function DayPassLayout({ children }: { children: React.Reac
         <a href="https://bizhaus.com" className="flex-shrink-0"><img src="/brand/bizhaus-logo.png" alt="BizHaus" className="h-5 w-auto" /></a>
         <span className="text-xs font-bold bg-booking-600 text-white px-2.5 py-1 rounded flex-shrink-0">Day Pass</span>
         <div className="flex-1" />
-        <HeaderAccountLink initial={isDayPassCustomer} />
+        <HeaderAccountLink initial={isDayPassCustomer} initialName={firstName} />
       </header>
       <main className="flex-1">
         {children}
