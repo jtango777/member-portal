@@ -11,6 +11,7 @@ type BookRoom = {
   price_per_hour: number
   sort_order: number
   photo_urls: string[] | null
+  features: string[] | null
 }
 
 type BookLocation = {
@@ -43,7 +44,7 @@ export default async function BookLocationPage({ params }: { params: Promise<{ l
     .order('price_per_hour', { ascending: false })
     .order('sort_order')
 
-  const BASE = 'id, location_id, external_name, capacity, price_per_hour, sort_order, description'
+  const BASE = 'id, location_id, external_name, capacity, price_per_hour, sort_order, description, features'
   let { data: rooms, error } = await loadRooms(`${BASE}, photo_urls`)
   // A database without migration 062 has no photo_urls, and asking for it
   // fails the whole query: the page showed no rooms at all (staging,

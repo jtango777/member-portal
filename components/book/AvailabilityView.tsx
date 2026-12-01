@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { format, addDays, subDays } from 'date-fns'
-import { ArrowLeft, Check, ImageIcon, Phone, Mail, ChevronLeft, ChevronRight, Clock, Users, CalendarDays, DoorOpen } from 'lucide-react'
+import { ArrowLeft, Check, ImageIcon, Phone, Mail, ChevronLeft, ChevronRight, Clock, Users, CalendarDays, DoorOpen, Tv, PenLine, Video, Wifi, Coffee, Presentation } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import MiniDatePicker from '@/components/MiniDatePicker'
 import Collapse from '@/components/Collapse'
@@ -17,6 +17,25 @@ import {
 } from '@/lib/roomSuggestions'
 import { money } from '@/lib/money'
 
+/**
+ * An icon for a feature name, matched loosely so staff can type what they
+ * mean rather than a code: "TV", "TV Display" and "Screen" all land on
+ * the same one. Anything unrecognised still shows, with a tick, because a
+ * feature nobody drew an icon for is still worth telling people about
+ * (Caroline, 2026-12-01).
+ */
+function featureIcon(name: string) {
+  const f = name.toLowerCase()
+  if (f.includes('tv') || f.includes('screen') || f.includes('display')) return Tv
+  if (f.includes('whiteboard') || f.includes('chalkboard')) return PenLine
+  if (f.includes('video') || f.includes('camera') || f.includes('zoom')) return Video
+  if (f.includes('phone')) return Phone
+  if (f.includes('wifi') || f.includes('wi-fi')) return Wifi
+  if (f.includes('coffee') || f.includes('kitchen')) return Coffee
+  if (f.includes('project')) return Presentation
+  return Check
+}
+
 type BookRoom = {
   id: string
   external_name: string
@@ -24,6 +43,7 @@ type BookRoom = {
   price_per_hour: number
   description?: string | null
   photo_urls?: string[] | null
+  features?: string[] | null
 }
 
 type BookLocation = {
@@ -748,6 +768,29 @@ export default function AvailabilityView({ location, rooms, closures }: { locati
                     See details on this room
                   </button>
                   <Collapse open={expandedRooms.has(room.id)}>
+                    {/* What is in the room, before what it feels like. The
+                        kit was buried in the prose, so you had to read a
+                        sentence to find out whether there was a screen
+                        (Caroline, 2026-12-01). Set per room in
+                        Admin -> Conference Rooms; a name with no icon of
+                        its own still lists, just with a tick. */}
+                    {(room.features?.length ?? 0) > 0 && (
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2.5">
+                        <span className="inline-flex items-center gap-1.5 text-xs text-gray-600">
+                          <Users size={13} className="text-gray-400" />
+                          {room.capacity} seats
+                        </span>
+                        {room.features!.map(f => {
+                          const Icon = featureIcon(f)
+                          return (
+                            <span key={f} className="inline-flex items-center gap-1.5 text-xs text-gray-600">
+                              <Icon size={13} className="text-gray-400" />
+                              {f}
+                            </span>
+                          )
+                        })}
+                      </div>
+                    )}
                     <p className="text-sm text-gray-500 leading-relaxed mt-2">
                       {room.description}
                     </p>
