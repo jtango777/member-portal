@@ -3,7 +3,7 @@ import Stripe from 'stripe'
 import { stripeFor, webhookSecrets } from '@/lib/stripe'
 import { getQbBankAccounts } from '@/lib/settings'
 import { createAdminClient } from '@/lib/supabase/server'
-import { createSalesReceipt, recordPayoutDeposit } from '@/lib/quickbooks'
+import { createSalesReceipt, recordPayoutDeposit, roomQbItemName } from '@/lib/quickbooks'
 import { claimForReceipt, releaseReceiptClaim } from '@/lib/qbReceiptClaim'
 import { sendSystemAlert } from '@/lib/email'
 
@@ -69,11 +69,17 @@ export async function POST(request: Request) {
       try {
         const { data: room } = await admin
           .from('rooms')
-          .select('name, external_name, price_per_hour, location_id, locations(qb_room_item)')
+          .select('name, external_name, price_per_hour, location_id')
           .eq('id', booking.room_id)
           .single()
 
         if (room) {
+          const itemName = roomQbItemName(room.location_id)
+          if (!itemName) {
+            throw new Error(
+              `QB_ITEM_NOT_FOUND: no conference room product/service is configured for location ${room.location_id}`
+            )
+          }
           const totalAmount = pi.amount_received / 100
 
           const startDt = new Date(booking.start_time)
@@ -97,7 +103,10 @@ export async function POST(request: Request) {
             amount: totalAmount,
             // Same product the booking route would have used, so the two
             // paths can't book the same sale to different revenue lines.
-            itemName: (room as any).locations?.qb_room_item ?? 'Event / Conference Rm Fee',
+            // One shared source now, rather than two copies of the same
+            // fallback that could be changed apart (Caroline, 2026-12-01).
+            itemName,
+            requireExistingItem: true,
             description: `${room.external_name ?? room.name} — ${dateLabel}, ${startLabel} – ${endLabel}`,
           })
           if (receipt?.Id) {
@@ -301,7 +310,13 @@ async function recordPayout(locationId: string, payout: Stripe.Payout) {
       .eq('status', 'confirmed'),
     admin.from('external_bookings')
       .select('qb_receipt_id, stripe_payment_intent_id')
-      .in('stripe_payment_intent_id', paymentIntentIds),
+      .in('stripe_payment_intent_id', paymentIntentIds)
+      // Cancelling a room booking voids its receipt in QuickBooks but leaves
+      // qb_receipt_id on the row, so without this filter a payout containing
+      // that charge would try to deposit a voided receipt. Day passes above
+      // have always filtered on status; rooms were missed when this was
+      // extended to cover them (Caroline, 2026-12-01).
+      .eq('status', 'confirmed'),
   ])
 
   const receipts: { id: string; amount: number }[] = []
@@ -309,8 +324,15 @@ async function recordPayout(locationId: string, payout: Stripe.Payout) {
     if (p.qb_receipt_id) receipts.push({ id: p.qb_receipt_id, amount: p.price_cents / 100 })
   }
   // Room bookings keep no amount of their own; take it from the charge.
+  //
+  // Only from the charge: a refund in this same payout is also a balance
+  // transaction carrying the same payment_intent, so without the type check
+  // it could overwrite the gross amount with its own negative one and put a
+  // negative line on the deposit. Which of the two won came down to the order
+  // Stripe happened to list them in (Caroline, 2026-12-01).
   const roomAmounts = new Map<string, number>()
   for (const t of txns) {
+    if (t.type !== 'charge' && t.type !== 'payment') continue
     const source = t.source as Stripe.Charge | string | null
     const pi = source && typeof source !== 'string' ? source.payment_intent : null
     if (typeof pi === 'string') roomAmounts.set(pi, t.amount / 100)

@@ -131,19 +131,61 @@ async function findIncomeAccount(realmId: string, accessToken: string) {
   return accounts.find((a: any) => a.Name === 'Services') ?? accounts[0]
 }
 
-// The product/service the sale is booked against, by name, matching what
-// already exists in that company's books ("Day Pass", "Event / Conference
-// Rm Fee", "Conference Room Fee"). Creating one is the fallback, not the
-// intent: a name that doesn't match an existing item starts a brand new
-// line in the Sales by Product/Service report and quietly splits the
-// history, so it's logged loudly (Caroline, 2026-09-25).
-async function findOrCreateItem(realmId: string, accessToken: string, itemName: string) {
+// The product/service the sale is booked against, matching what already
+// exists in that company's books ("Day Pass", "Event / Conference Rm Fee",
+// "Conference Room Fee").
+//
+// `requireExisting` is the difference between the two callers, and it is
+// about which failure you would rather have (Caroline, 2026-12-01):
+//
+//   - false (day passes, unchanged): a name that matches nothing gets
+//     created. The receipt always lands, at the cost of possibly starting a
+//     second revenue line that looks almost identical to the real one.
+//   - true (room bookings): a name that matches nothing throws. No receipt
+//     is written and staff get an alert, which the booking route already
+//     handles without touching the customer's card or their reservation.
+//     Nothing is silently invented in the books.
+//
+// Strict is the right default for rooms because the alternative is invisible:
+// conference room revenue splits across two near-identical lines in Sales by
+// Product/Service and nobody finds out until they reconcile.
+async function findOrCreateItem(
+  realmId: string,
+  accessToken: string,
+  itemName: string,
+  requireExisting = false
+) {
   const safeName = itemName.replace(/'/g, "\\'")
   const query = encodeURIComponent(`SELECT * FROM Item WHERE Name = '${safeName}'`)
   const result = await qbFetch('GET', `/query?query=${query}`, realmId, accessToken)
 
   if (result.QueryResponse?.Item?.length > 0) {
     return result.QueryResponse.Item[0]
+  }
+
+  // The equality query above is the cheap path and it misses on a
+  // capitalization difference. Before concluding the product does not exist,
+  // read the item list and compare properly, so "Event & Conference Room"
+  // finds "Event & conference room" instead of either failing (strict) or
+  // creating a near-duplicate (lenient). Costs one extra call, and only when
+  // the fast path already missed (Caroline, 2026-12-01).
+  const wanted = itemName.trim().toLowerCase()
+  const all = await qbFetch(
+    'GET',
+    `/query?query=${encodeURIComponent('SELECT Id, Name, Active FROM Item MAXRESULTS 1000')}`,
+    realmId,
+    accessToken
+  )
+  const loose = (all.QueryResponse?.Item ?? []).find(
+    (i: { Name?: string }) => (i.Name ?? '').trim().toLowerCase() === wanted
+  )
+  if (loose) {
+    console.warn(`[qb] Matched product/service "${loose.Name}" for requested "${itemName}" in realm ${realmId} (capitalization differs).`)
+    return loose
+  }
+
+  if (requireExisting) {
+    throw new Error(`QB_ITEM_NOT_FOUND: no product/service named "${itemName}" in realm ${realmId}`)
   }
 
   console.warn(`[qb] No product/service named "${itemName}" in realm ${realmId} — creating it. Check the name matches the books, or this starts a new revenue line.`)
@@ -211,6 +253,47 @@ async function findOrCreateCustomer(
   }
 }
 
+/**
+ * The product/service each location's conference room bookings are billed
+ * against, as it actually reads in that company's books.
+ *
+ * Hardcoded on purpose (Caroline, 2026-12-01). These used to come from the
+ * `locations.qb_room_item` column, and all three values in it were wrong:
+ * Costa Mesa said "Conference Room Fee", El Segundo and Marina both said
+ * "Event / Conference Rm Fee", and none of those is a product that exists in
+ * the books. Because findOrCreateItem used to create a missing item rather
+ * than refuse, every room receipt we have written went to a product our own
+ * code invented, beside the real revenue line. That is precisely the silent
+ * split this is meant to prevent, and it had already happened.
+ *
+ * Marina's name genuinely differs from the other two, so this cannot be one
+ * constant. Matching is case-insensitive (see findOrCreateItem), so the
+ * capitalization here does not have to be exact — but the words and the
+ * punctuation do.
+ */
+const ROOM_QB_ITEM_BY_LOCATION: Record<string, string> = {
+  // Costa Mesa
+  '11111111-1111-1111-1111-111111111103': 'Event & Conference Room',
+  // El Segundo
+  '11111111-1111-1111-1111-111111111101': 'Event & Conference Room',
+  // Marina del Rey
+  '11111111-1111-1111-1111-111111111102': 'Event / Conference Rm',
+}
+
+/**
+ * Null for a location with no product configured, rather than a guess — a
+ * fourth location must not quietly open a new revenue line in its books.
+ *
+ * Deliberately does not throw. Both callers resolve this after the customer's
+ * card has already been charged, and only one of them sits inside the
+ * try/catch that turns a QuickBooks problem into a staff alert. Throwing here
+ * would have failed the whole booking request for a bookkeeping detail, so
+ * the callers check for null inside their own try block instead.
+ */
+export function roomQbItemName(locationId: string): string | null {
+  return ROOM_QB_ITEM_BY_LOCATION[locationId] ?? null
+}
+
 export async function createSalesReceipt(
   locationId: string,
   details: {
@@ -226,6 +309,10 @@ export async function createSalesReceipt(
     itemName: string
     /** What the receipt line reads, e.g. "Day Pass — Friday, October 2". */
     description: string
+    /** Refuse to invent the product/service if `itemName` matches nothing in
+     *  that company's books, instead of creating it. Room bookings set this;
+     *  see findOrCreateItem for why the two callers differ. */
+    requireExistingItem?: boolean
   }
 ) {
   const tokens = await getTokens(locationId)
@@ -244,7 +331,12 @@ export async function createSalesReceipt(
     details.phone
   )
 
-  const item = await findOrCreateItem(tokens.realm_id, accessToken, details.itemName)
+  const item = await findOrCreateItem(
+    tokens.realm_id,
+    accessToken,
+    details.itemName,
+    details.requireExistingItem ?? false
+  )
 
   const receipt = await qbFetch('POST', '/salesreceipt', tokens.realm_id, accessToken, {
     CustomerRef: { value: customer.Id },

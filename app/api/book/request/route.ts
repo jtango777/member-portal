@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 import { getPacificDayBounds, formatReceiptDate } from '@/lib/utils'
 import { sendExternalBookingReceipt, sendExternalBookingStaffNotification, sendSystemAlert } from '@/lib/email'
 import { rateLimit } from '@/lib/rate-limit'
-import { createSalesReceipt } from '@/lib/quickbooks'
+import { createSalesReceipt, roomQbItemName } from '@/lib/quickbooks'
 import { claimForReceipt, releaseReceiptClaim } from '@/lib/qbReceiptClaim'
 import { roomBookingError } from '@/lib/bookingRules'
 import { bookingPhoneFor } from '@/lib/locations'
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
   // the refund issued when the rules are broken (2026-10-06).
   const { data: room } = await admin
     .from('rooms')
-    .select('id, name, external_name, price_per_hour, location_id, location:locations(name, qb_room_item)')
+    .select('id, name, external_name, price_per_hour, location_id, location:locations(name)')
     .eq('id', room_id)
     .eq('external_bookable', true)
     .single()
@@ -270,9 +270,12 @@ export async function POST(request: Request) {
   const formattedDate = format(new Date(date + 'T12:00:00'), 'EEEE, MMMM d, yyyy')
   const startLabel = format(new Date(`2000-01-01T${padTime(start)}:00`), 'h:mm a')
   const endLabel = format(new Date(`2000-01-01T${padTime(end)}:00`), 'h:mm a')
-  const loc = room.location as { name: string; qb_room_item?: string } | { name: string; qb_room_item?: string }[] | null
+  const loc = room.location as { name: string } | { name: string }[] | null
   const locationName = Array.isArray(loc) ? loc[0]?.name ?? '' : loc?.name ?? ''
-  const roomItemName = (Array.isArray(loc) ? loc[0]?.qb_room_item : loc?.qb_room_item) ?? 'Event / Conference Rm Fee'
+  // Hardcoded per location in lib/quickbooks.ts. No longer read from the
+  // location's qb_room_item column, whose values were all wrong: see
+  // ROOM_QB_ITEM_BY_LOCATION for the history.
+  const roomItemName = roomQbItemName(room.location_id)
 
   // Create the QuickBooks sales receipt right here, not in the Stripe
   // webhook — the webhook fires the instant Stripe confirms payment, often
@@ -285,6 +288,11 @@ export async function POST(request: Request) {
   // claimed first and only the claim holder goes on (lib/qbReceiptClaim.ts).
   if (stripe_payment_intent_id && await claimForReceipt(admin, 'external_bookings', booking.id)) {
     try {
+      if (!roomItemName) {
+        throw new Error(
+          `QB_ITEM_NOT_FOUND: no conference room product/service is configured for location ${room.location_id}`
+        )
+      }
       // amountPaid was already looked up just above for the emails — reuse
       // it rather than a second Stripe call, unless that lookup itself
       // failed (left it as ''), in which case fetch it directly here.
@@ -303,6 +311,11 @@ export async function POST(request: Request) {
         // The conference room product already in that company's books; the
         // name differs per entity, so it comes from the location.
         itemName: roomItemName,
+        // Never let a near-miss name invent a second conference room product
+        // and split the revenue line in two (Caroline, 2026-12-01). A miss
+        // throws, lands in the catch below, and alerts staff — the booking
+        // and the card are untouched either way.
+        requireExistingItem: true,
         description: `${room.external_name ?? room.name} — ${formattedDate}, ${startLabel} – ${endLabel}`,
       })
       if (receipt?.Id) {
@@ -314,6 +327,16 @@ export async function POST(request: Request) {
         console.warn('[qb] Location needs reconnection — skipping sales receipt')
         await sendSystemAlert('QuickBooks needs reconnecting', {
           location_id: room.location_id, confirmation_number: confirmationNumber,
+        })
+      } else if (err?.message?.startsWith('QB_ITEM_NOT_FOUND')) {
+        // The one failure a person can fix in a minute, so say exactly what
+        // to fix rather than leaving a stack trace in an alert.
+        console.error('[qb]', err.message)
+        await sendSystemAlert('QuickBooks product name does not match the books', {
+          location_id: room.location_id,
+          confirmation_number: confirmationNumber,
+          looked_for: roomItemName,
+          what_to_do: `No product/service matching "${roomItemName}" exists in this location's QuickBooks. The booking and the payment are fine, but no receipt was written. Either the product is named something else in these books, or it is missing. Capitalization does not matter, the wording and punctuation do. The names live in ROOM_QB_ITEM_BY_LOCATION in lib/quickbooks.ts, one per location. Fix that, then enter this one receipt by hand.`,
         })
       } else {
         console.error('[qb] Failed to create sales receipt:', err)
