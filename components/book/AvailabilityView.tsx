@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { format, addDays, subDays } from 'date-fns'
-import { ArrowLeft, Check, ImageIcon, Phone, Mail, ChevronLeft, ChevronRight, Clock, Users, CalendarDays, DoorOpen, Tv, PenLine, Video, Wifi, Coffee, Presentation } from 'lucide-react'
+import { ArrowLeft, Check, ImageIcon, Phone, Mail, ChevronLeft, ChevronRight, Clock, Users, CalendarDays, DoorOpen, Tv, PenLine, Video, Wifi, Coffee, Presentation, Sun } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import MiniDatePicker from '@/components/MiniDatePicker'
 import Collapse from '@/components/Collapse'
@@ -33,6 +33,7 @@ function featureIcon(name: string) {
   if (f.includes('wifi') || f.includes('wi-fi')) return Wifi
   if (f.includes('coffee') || f.includes('kitchen')) return Coffee
   if (f.includes('project')) return Presentation
+  if (f.includes('light') || f.includes('window') || f.includes('natural')) return Sun
   return Check
 }
 
