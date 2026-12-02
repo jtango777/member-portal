@@ -165,10 +165,16 @@ async function findOrCreateItem(
 
   // The equality query above is the cheap path and it misses on a
   // capitalization difference. Before concluding the product does not exist,
-  // read the item list and compare properly, so "Event & Conference Room"
-  // finds "Event & conference room" instead of either failing (strict) or
+  // read the item list and compare properly, so "Event / Conference Rm Fee"
+  // finds "Event / conference rm fee" instead of either failing (strict) or
   // creating a near-duplicate (lenient). Costs one extra call, and only when
   // the fast path already missed (Caroline, 2026-12-01).
+  //
+  // Note this only ever searches Item. A name that looks right but matches
+  // nothing here is often an *income account* rather than a product: El
+  // Segundo has an account called "Event & Conference Room" whose product is
+  // "Event / Conference Rm Fee", and confusing the two is what sent us
+  // looking for a product that was never there (Caroline, 2026-12-01).
   const wanted = itemName.trim().toLowerCase()
   const all = await qbFetch(
     'GET',
