@@ -257,25 +257,28 @@ async function findOrCreateCustomer(
  * The product/service each location's conference room bookings are billed
  * against, as it actually reads in that company's books.
  *
- * Hardcoded on purpose (Caroline, 2026-12-01). These used to come from the
- * `locations.qb_room_item` column, and all three values in it were wrong:
- * Costa Mesa said "Conference Room Fee", El Segundo and Marina both said
- * "Event / Conference Rm Fee", and none of those is a product that exists in
- * the books. Because findOrCreateItem used to create a missing item rather
- * than refuse, every room receipt we have written went to a product our own
- * code invented, beside the real revenue line. That is precisely the silent
- * split this is meant to prevent, and it had already happened.
+ * Hardcoded on purpose (Caroline, 2026-12-01), because findOrCreateItem used
+ * to *create* a product whose name it could not find rather than refuse, so a
+ * wrong name here opens a second revenue line beside the real one and nobody
+ * finds out until they reconcile. A value in version control cannot drift,
+ * and requireExistingItem below now makes a miss fail loudly instead.
  *
- * Marina's name genuinely differs from the other two, so this cannot be one
- * constant. Matching is case-insensitive (see findOrCreateItem), so the
- * capitalization here does not have to be exact — but the words and the
- * punctuation do.
+ * Only set a name here that has been read off that company's own
+ * Sales > Products and services list. A name from memory is how El Segundo's
+ * correct value got replaced with a wrong one for about an hour on
+ * 2026-12-01, which stopped its receipts until the screenshot settled it.
+ *
+ * Matching is case-insensitive (see findOrCreateItem), so capitalization here
+ * does not have to be exact. The words and the punctuation do.
  */
 const ROOM_QB_ITEM_BY_LOCATION: Record<string, string> = {
   // Costa Mesa
   '11111111-1111-1111-1111-111111111103': 'Event & Conference Room',
-  // El Segundo
-  '11111111-1111-1111-1111-111111111101': 'Event & Conference Room',
+  // El Segundo. Read off Sales > Products and services in BizHaus 1730
+  // Holly, LP on 2026-12-01. It carries a price and a sales description,
+  // which our own code never sets, so this item was created by a person and
+  // El Segundo's receipts have always been landing correctly.
+  '11111111-1111-1111-1111-111111111101': 'Event / Conference Rm Fee',
   // Marina del Rey
   '11111111-1111-1111-1111-111111111102': 'Event / Conference Rm',
 }
